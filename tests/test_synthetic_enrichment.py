@@ -7,6 +7,7 @@ import unittest
 from backend.app import create_app
 from backend.services.synthetic_enrichment import enrich_telemetry
 from backend.services.ai_service import ai_service
+from backend.services.disconnection_service import disconnection_service
 
 
 class TestSyntheticEnrichment(unittest.TestCase):
@@ -14,6 +15,7 @@ class TestSyntheticEnrichment(unittest.TestCase):
         self.app = create_app()
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
+        disconnection_service.set_relay_state("esp32_sensor_01", 1, reason="Test reset")
 
     def test_enrich_normal_current(self):
         """Verifica que una lectura normal genera un vector coherente."""
@@ -59,7 +61,7 @@ class TestSyntheticEnrichment(unittest.TestCase):
         """Verifica que POST /api/telemetry aplica enriquecimiento si faltan campos."""
         minimal_payload = {
             "device_id": "esp32_sensor_01",
-            "current": 6.2,
+            "current": 0.5,
             "relay_state": 1
         }
         res = self.client.post("/api/telemetry", json=minimal_payload)

@@ -246,7 +246,7 @@ class TimeSeriesCloudRepository:
             doc = {
                 "created_at": now,
                 "log_text": log_entry.get("log_text", ""),
-                "predicted_severity": log_entry.get("predicted_severity", "Baja"),
+                "predicted_severity": log_entry.get("predicted_severity", "Leve"),
                 "confidence": float(log_entry.get("confidence", 1.0)),
                 "action_taken": log_entry.get("action_taken", ""),
             }
@@ -262,7 +262,7 @@ class TimeSeriesCloudRepository:
             """, (
                 now,
                 log_entry.get("log_text", ""),
-                log_entry.get("predicted_severity", "Baja"),
+                log_entry.get("predicted_severity", "Leve"),
                 float(log_entry.get("confidence", 1.0)),
                 log_entry.get("action_taken", ""),
             ))

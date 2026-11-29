@@ -90,12 +90,24 @@ class LoadDisconnectionService:
         """
         # Si la corriente excede 35A o el modelo de IA clasifica como sobrecarga severa
         if current > 35.0 or is_ai_anomaly:
-            return self.set_relay_state(
+            result = self.set_relay_state(
                 device_id=device_id,
                 state=0,
                 reason=f"DESCONEXIÓN AUTOMATIZADA: {reason} (Corriente: {current:.1f}A)",
                 mode="AUTOMATIC_AI",
             )
+            # Generación automática de bitácora por evento crítico
+            try:
+                from backend.services.auto_log_service import auto_log_service
+                auto_log_service.record_critical_event(
+                    device_id=device_id,
+                    event_type="desconexion_sobrecarga",
+                    current=current,
+                    reason=reason,
+                )
+            except Exception as exc:
+                print(f"[DISCONNECT] Error registrando bitácora automática de corte: {exc}")
+            return result
         return self.get_relay_state(device_id)
 
 

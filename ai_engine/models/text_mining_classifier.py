@@ -26,6 +26,30 @@ from sklearn.metrics import classification_report, confusion_matrix, accuracy_sc
 
 SEVERITY_LEVELS = ["Crítico", "Moderado", "Leve"]
 
+# Mapeo de compatibilidad con modelos heredados o variantes tipográficas
+LEGACY_SEVERITY_MAP = {
+    "Crítica": "Crítico",
+    "Alta": "Crítico",
+    "Media": "Moderado",
+    "Baja": "Leve",
+    "Critica": "Crítico",
+    "Critico": "Crítico",
+}
+
+# Acción operativa recomendada por severidad (fuente única: la usan el clasificador,
+# la ruta /logs para registros antiguos y, por espejo, el frontend).
+RECOMMENDED_ACTIONS = {
+    "Crítico": "ACCIÓN DE EMERGENCIA. Ejecutar desconexión inmediata de cargas y aislar sector afectado.",
+    "Moderado": "Programar inspección en el próximo cambio de turno. Monitorear vibración y temperatura.",
+    "Leve": "Continuar con el programa preventivo habitual. No requiere interrupción del suministro.",
+}
+
+
+def get_recommended_action(severity):
+    """Devuelve la acción recomendada para una severidad ('' si no se reconoce)."""
+    normalized = LEGACY_SEVERITY_MAP.get(severity, severity)
+    return RECOMMENDED_ACTIONS.get(normalized, "")
+
 # Base de incidentes (mismo corpus/vocabulario usado en el notebook de Minería de Texto)
 BASE_INCIDENTS = {
     "Crítico": [
@@ -217,7 +241,8 @@ class IncidentTextMiningClassifier:
             raise RuntimeError("El modelo de minería de texto no ha sido inicializado o cargado.")
 
         cleaned = clean_spanish_text(text)
-        predicted_severity = self.pipeline.predict([cleaned])[0]
+        raw_severity = str(self.pipeline.predict([cleaned])[0])
+        predicted_severity = LEGACY_SEVERITY_MAP.get(raw_severity, raw_severity)
 
         clf = self.pipeline.named_steps["classifier"]
         tfidf = self.pipeline.named_steps["tfidf"]
@@ -230,19 +255,15 @@ class IncidentTextMiningClassifier:
         words = cleaned.split()
         keywords = [w for w in words if len(w) > 4][:6]
 
-        recommendations = {
-            "Crítico": "ACCIÓN DE EMERGENCIA. Ejecutar desconexión inmediata de cargas y aislar sector afectado.",
-            "Moderado": "Programar inspección en el próximo cambio de turno. Monitorear vibración y temperatura.",
-            "Leve": "Continuar con el programa preventivo habitual. No requiere interrupción del suministro.",
-        }
+        confidence = prob_dict.get(raw_severity, prob_dict.get(predicted_severity, 0.95))
 
         return {
             "input_text": text,
             "cleaned_text": cleaned,
             "predicted_severity": predicted_severity,
-            "confidence": prob_dict.get(predicted_severity, 0.95),
+            "confidence": confidence,
             "class_probabilities": prob_dict,
             "keywords": keywords,
-            "recommended_action": recommendations.get(predicted_severity, ""),
+            "recommended_action": get_recommended_action(predicted_severity),
             "requires_shutdown": predicted_severity == "Crítico",
         }

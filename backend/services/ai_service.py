@@ -19,7 +19,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".
 
 from ai_engine.models.consumption_classifier import EcoGridConsumptionPredictor
 from ai_engine.models.text_mining_classifier import IncidentTextMiningClassifier
-
+from ai_engine.models.text_mining_classifier import get_recommended_action
 # --- NUEVO: modelos exportados desde Colab (ecogrid_ai.py) ---
 EXPORTED_MODELS_DIR = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "..", "..", "ai_engine", "models", "exported")
@@ -149,7 +149,7 @@ class AIService:
                 "input_text": text,
                 "predicted_severity": "Moderado",
                 "confidence": 0.70,
-                "recommended_action": "Modelo no cargado. Revisión técnica manual recomendada.",
+                "recommended_action": get_recommended_action("Moderado"),
                 "requires_shutdown": False,
             }
         return self.text_mining_classifier.classify_log(text)

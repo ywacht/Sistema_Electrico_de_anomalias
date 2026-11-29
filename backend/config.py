@@ -2,13 +2,16 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
-# Apuntar a la raíz del proyecto (sube 2 niveles desde backend/config.py)
+# Apuntar a la raíz del proyecto y al directorio backend
 BASE_DIR = Path(__file__).resolve().parent.parent
 ENV_PATH = BASE_DIR / ".env"
+BACKEND_ENV = Path(__file__).resolve().parent / ".env"
 
-# Cargar el archivo .env si existe en la raíz
+# Cargar el archivo .env si existe en la raíz o en backend
 if ENV_PATH.exists():
     load_dotenv(dotenv_path=ENV_PATH)
+elif BACKEND_ENV.exists():
+    load_dotenv(dotenv_path=BACKEND_ENV)
 else:
     load_dotenv()
 

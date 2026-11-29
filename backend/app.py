@@ -120,6 +120,13 @@ def create_app():
             "security": "ENABLED",
         })
 
+    # -------------------------------------------------------------
+    # SCHEDULER EN BACKGROUND (BITÁCORAS AUTOMÁTICAS CADA 10 MIN)
+    # -------------------------------------------------------------
+    if not app.config.get("TESTING"):
+        from backend.services.auto_log_service import auto_log_service
+        auto_log_service.start_scheduler(app=app, interval_minutes=10)
+
     return app
 
 

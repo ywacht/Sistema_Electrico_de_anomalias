@@ -5,6 +5,7 @@ from backend.database import db_repo
 from backend.services.ai_service import ai_service
 from backend.services.disconnection_service import disconnection_service
 from backend.services.synthetic_enrichment import enrich_telemetry
+from backend.services.auto_log_service import auto_log_service
 from security.snmp_service import snmp_agent
 from security.syslog_service import syslog_client, SyslogFacility, SyslogSeverity
 
@@ -92,17 +93,41 @@ def ingest_telemetry():
         if ecogrid_result.get("regla_dura") or ecogrid_result.get("predicted_severity") == "Crítico":
             should_disconnect = True
 
-    # 3. Lógica de Desconexión Automatizada de Cargas
+    # 3. Lógica de Desconexión Automatizada de Cargas y Bitácora Crítica
     relay_info = disconnection_service.get_relay_state(device_id)
-    if should_disconnect and relay_info["state"] == 1:
+    if should_disconnect:
         motivo = f"IA clasificó patrón anómalo: {pattern_class}"
         if ecogrid_result is not None and ecogrid_result.get("regla_dura"):
             motivo = "Regla dura de corriente crítica (ecogrid_ai)"
-        relay_info = disconnection_service.evaluate_automatic_cutoff(
+
+        if relay_info["state"] == 1:
+            relay_info = disconnection_service.evaluate_automatic_cutoff(
+                device_id=device_id,
+                current=current,
+                is_ai_anomaly=True,
+                reason=motivo,
+            )
+        else:
+            # Si el relé ya estaba abierto pero la sobrecarga/condición crítica continúa
+            auto_log_service.record_critical_event(
+                device_id=device_id,
+                event_type="desconexion_sobrecarga",
+                current=current,
+                reason=motivo,
+            )
+    elif pattern_class == "Fuga / Consumo Parásito":
+        auto_log_service.record_critical_event(
             device_id=device_id,
+            event_type="fuga_energia",
             current=current,
-            is_ai_anomaly=True,
-            reason=motivo,
+            reason="Patrón anómalo de fuga / consumo parásito detectado",
+        )
+    elif pattern_class == "Sobrecarga / Anomalía":
+        auto_log_service.record_critical_event(
+            device_id=device_id,
+            event_type="anomalia_electrica",
+            current=current,
+            reason=f"Anomalía eléctrica detectada: {pattern_class}",
         )
 
     # 4. Almacenamiento en repositorio no relacional (series de tiempo)

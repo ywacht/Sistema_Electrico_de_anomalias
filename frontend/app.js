@@ -261,6 +261,14 @@ async function refreshTelemetry() {
 // -------------------------------------------------------------
 // MINERÍA DE TEXTO
 // -------------------------------------------------------------
+const SEVERITY_COLORS = { "Crítico": "#ef4444", "Moderado": "#f59e0b", "Leve": "#00d26a" };
+const SEVERITY_TAGS = { "Crítico": "tag-critical", "Moderado": "tag-medium", "Leve": "tag-low" };
+const SEVERITY_ACTIONS = {
+  "Crítico": "ACCIÓN DE EMERGENCIA. Ejecutar desconexión inmediata de cargas y aislar sector afectado.",
+  "Moderado": "Programar inspección en el próximo cambio de turno. Monitorear vibración y temperatura.",
+  "Leve": "Continuar con el programa preventivo habitual. No requiere interrupción del suministro.",
+};
+
 function setSampleText(sample) {
   document.getElementById("incidentInput").value = sample;
 }
@@ -296,17 +304,11 @@ async function analyzeIncidentText() {
     resBox.style.display = "block";
     title.textContent = `Severidad Predicha: ${ana.predicted_severity.toUpperCase()}`;
     conf.textContent = `Nivel de Confianza: ${(ana.confidence * 100).toFixed(1)}%`;
-    action.textContent = `Acción Operativa: ${ana.recommended_action}`;
+    action.textContent = `Acción Operativa: ${ana.recommended_action || SEVERITY_ACTIONS[ana.predicted_severity] || "-"}`;
     kw.textContent = `Términos Clave Extraídos: ${ana.keywords.join(", ")}`;
 
     // Color del borde según severidad
-    const colorMap = {
-      Crítica: "#ef4444",
-      Alta: "#f59e0b",
-      Media: "#3b82f6",
-      Baja: "#00d26a",
-    };
-    resBox.style.borderLeftColor = colorMap[ana.predicted_severity] || "#00d26a";
+    resBox.style.borderLeftColor = SEVERITY_COLORS[ana.predicted_severity] || "#00d26a";
 
     // Recargar tabla de incidentes
     loadIncidentHistory();
@@ -323,13 +325,6 @@ async function loadIncidentHistory() {
     const tbody = document.getElementById("incidentTableBody");
     tbody.innerHTML = "";
 
-    const tagClass = {
-      Crítica: "tag-critical",
-      Alta: "tag-high",
-      Media: "tag-medium",
-      Baja: "tag-low",
-    };
-
     if (!data.logs || !data.logs.length) {
       tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">Aún no hay incidentes analizados. Los resultados aparecerán aquí.</td></tr>';
       return;
@@ -337,14 +332,14 @@ async function loadIncidentHistory() {
 
     data.logs.forEach((item) => {
       const tr = document.createElement("tr");
-      const sevTag = `<span class="${tagClass[item.predicted_severity] || "tag-low"}">${item.predicted_severity}</span>`;
+      const sevTag = `<span class="${SEVERITY_TAGS[item.predicted_severity] || "tag-low"}">${escapeHtml(item.predicted_severity)}</span>`;
       const dateStr = item.created_at ? new Date(item.created_at).toLocaleTimeString() : "Hoy";
       tr.innerHTML = `
         <td>${dateStr}</td>
-        <td>${item.log_text}</td>
+        <td>${escapeHtml(item.log_text)}</td>
         <td>${sevTag}</td>
         <td>${((item.confidence || 1) * 100).toFixed(0)}%</td>
-        <td>${item.action_taken || "-"}</td>
+        <td>${escapeHtml(item.action_taken || SEVERITY_ACTIONS[item.predicted_severity] || "-")}</td>
       `;
       tbody.appendChild(tr);
     });

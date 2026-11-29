@@ -78,13 +78,13 @@ class TestEcoGridAI(unittest.TestCase):
         # Reporte crítico
         critical_text = "Explosión por arco eléctrico con conato de incendio en celda de media tensión"
         crit_res = clf.classify_log(critical_text)
-        self.assertEqual(crit_res["predicted_severity"], "Crítica")
+        self.assertEqual(crit_res["predicted_severity"], "Crítico")
         self.assertTrue(crit_res["requires_shutdown"])
 
         # Reporte de mantenimiento preventivo bajo
         routine_text = "Inspección periódica visual de barrajes y limpieza ordinaria de polvo"
         rout_res = clf.classify_log(routine_text)
-        self.assertEqual(rout_res["predicted_severity"], "Baja")
+        self.assertEqual(rout_res["predicted_severity"], "Leve")
         self.assertFalse(rout_res["requires_shutdown"])
 
         # Verificación de métricas académicas
@@ -147,7 +147,7 @@ class TestEcoGridAI(unittest.TestCase):
 
     def test_dos_protection_engine(self):
         """Verifica limitación de tasa y baneo de IP ante inundación."""
-        dos = DoSProtectionEngine(max_req_per_second=5, max_req_per_minute=20, ban_duration_seconds=5)
+        dos = DoSProtectionEngine(max_req_per_second=5, max_req_per_minute=20, ban_duration_seconds=5, strikes_to_ban=2)
         test_ip = "192.168.100.55"
 
         # Peticiones normales
